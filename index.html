@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Do you like me?</title>
+<style>
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; font-family: system-ui, sans-serif; color: #fff;
+    background: radial-gradient(circle at 30% 20%, #ff7eb3 0%, #c2398a 45%, #4a1d6b 100%);
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none;
+  }
+  #card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; z-index: 2; }
+  #emoji { font-size: 84px; animation: bob 2s ease-in-out infinite; }
+  h1 { font-size: 34px; margin: 10px 0 6px; text-shadow: 0 3px 14px rgba(0,0,0,.25); }
+  #sub { min-height: 22px; margin: 0 0 26px; opacity: .9; font-size: 16px; }
+  #row { display: flex; gap: 18px; align-items: center; justify-content: center; min-height: 70px; }
+  button {
+    font: inherit; font-weight: 800; font-size: 22px; border: 0; border-radius: 40px; padding: 14px 38px; color: #fff;
+    box-shadow: 0 8px 20px rgba(0,0,0,.25); touch-action: manipulation;
+  }
+  #yes { background: linear-gradient(135deg, #ff4d8d, #ff2e63); transition: transform .2s; }
+  #no { background: #5b4b8a; transition: left .25s cubic-bezier(.3,1.6,.5,1), top .25s cubic-bezier(.3,1.6,.5,1); }
+  #no.run { position: fixed; z-index: 5; }
+  #win { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; z-index: 10; padding: 24px; }
+  #win.show { display: flex; animation: pop .5s cubic-bezier(.3,1.6,.5,1); }
+  #win h2 { font-size: 44px; margin: 8px 0; text-shadow: 0 4px 18px rgba(0,0,0,.3); }
+  #win .big { font-size: 110px; animation: beat 1s ease-in-out infinite; }
+  .heart { position: fixed; top: -40px; z-index: 1; pointer-events: none; animation: fall linear forwards; }
+  .float { position: fixed; bottom: -40px; z-index: 0; pointer-events: none; opacity: .5; animation: rise linear forwards; }
+  @keyframes bob { 50% { transform: translateY(-10px) rotate(4deg); } }
+  @keyframes beat { 50% { transform: scale(1.2); } }
+  @keyframes pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }
+  @keyframes rise { to { transform: translateY(-115vh) rotate(40deg); } }
+</style>
+</head>
+<body>
+<div id="card">
+  <div id="emoji">🥺</div>
+  <h1>Do you like me?</h1>
+  <p id="sub">Be honest...</p>
+  <div id="row"><button id="yes">Yes 💖</button><button id="no">No</button></div>
+</div>
+<div id="win"><div class="big">💖</div><h2>I know you do 😏</h2></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const yes = $('yes'), no = $('no');
+const lines = ['Nice try 😏', 'Too slow!', 'Are you sure about that?', 'The button is shy 🙈', 'Just press Yes already 💕',
+               'You cannot catch it', 'Wrong button!', 'Come on... 🥹', 'Almost! Not really.', 'It does not want to be pressed'];
+const faces = ['🥺', '😏', '😜', '🤭', '😳', '🙈'];
+let tries = 0, yesScale = 1;
+
+function moveNo() {
+  tries++;
+  const bw = no.offsetWidth, bh = no.offsetHeight, m = 12, vw = innerWidth, vh = innerHeight;
+  const yr = yes.getBoundingClientRect(), cur = no.getBoundingClientRect();
+  let x, y, ok = false;
+  for (let i = 0; i < 40 && !ok; i++) {
+    x = m + Math.random() * (vw - bw - m * 2); y = m + Math.random() * (vh - bh - m * 2);
+    const farFromYes = x + bw < yr.left - 10 || x > yr.right + 10 || y + bh < yr.top - 10 || y > yr.bottom + 10;
+    const farFromHere = Math.hypot(x - cur.left, y - cur.top) > 120;
+    ok = farFromYes && farFromHere;
+  }
+  if (!no.classList.contains('run')) {            // first dodge: take the button out of the layout
+    no.style.left = cur.left + 'px'; no.style.top = cur.top + 'px'; no.classList.add('run');
+    void no.offsetWidth;
+  }
+  no.style.left = x + 'px'; no.style.top = y + 'px';
+  $('sub').textContent = lines[(tries - 1) % lines.length];
+  $('emoji').textContent = faces[tries % faces.length];
+  yesScale = Math.min(1.7, yesScale + .08); yes.style.transform = 'scale(' + yesScale + ')';
+  if (navigator.vibrate) navigator.vibrate(15);
+}
+['pointerenter', 'pointerdown', 'touchstart', 'click', 'mousedown'].forEach(ev =>
+  no.addEventListener(ev, e => { e.preventDefault(); e.stopPropagation(); moveNo(); }, { passive: false }));
+
+function heart(cls, emoji, size, dur, left) {
+  const h = document.createElement('div'); h.className = cls; h.textContent = emoji;
+  h.style.left = left + 'vw'; h.style.fontSize = size + 'px'; h.style.animationDuration = dur + 's';
+  document.body.appendChild(h); setTimeout(() => h.remove(), dur * 1000 + 200);
+}
+setInterval(() => heart('float', ['💗', '💕', '💞', '✨'][Math.floor(Math.random() * 4)], 16 + Math.random() * 22, 6 + Math.random() * 5, Math.random() * 96), 500);
+
+yes.addEventListener('click', () => {
+  $('card').style.display = 'none'; no.style.display = 'none'; $('win').classList.add('show');
+  if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+  let n = 0;
+  const t = setInterval(() => {
+    for (let i = 0; i < 3; i++) heart('heart', ['💖', '💘', '💝', '🎉', '💕'][Math.floor(Math.random() * 5)], 18 + Math.random() * 28, 2.5 + Math.random() * 2.5, Math.random() * 96);
+    if (++n > 60) clearInterval(t);
+  }, 120);
+});
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+</script>
+</body>
+</html>
